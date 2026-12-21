@@ -1,58 +1,32 @@
-document.getElementById('contact-btn').addEventListener('click', function() {
-    var contactInfo = document.getElementById('contact-info');
-    if (contactInfo.style.display === 'none' || contactInfo.style.display === '') {
-        contactInfo.style.display = 'block';
+// Keep navigation in sync with the section currently in view.
+const navigationLinks = [...document.querySelectorAll('nav a[href^="#"]')];
+const sections = navigationLinks
+  .map(link => document.getElementById(link.hash.slice(1)))
+  .filter(Boolean);
+
+function updateNavigation() {
+  const marker = window.scrollY + Math.min(window.innerHeight * 0.3, 180);
+  let current = sections[0];
+  for (const section of sections) {
+    if (section.offsetTop <= marker) current = section;
+  }
+  for (const link of navigationLinks) {
+    if (current && link.hash === '#' + current.id) {
+      link.setAttribute('aria-current', 'location');
     } else {
-        contactInfo.style.display = 'none';
+      link.removeAttribute('aria-current');
     }
-    // Scroll down to the contact-info section
-    contactInfo.scrollIntoView({ behavior: 'smooth' });
-});
+  }
+}
 
-document.addEventListener('DOMContentLoaded', function () {
-    // Listen for click events on the navigation bar links
-    document.querySelectorAll('nav a').forEach(function(link) {
-        link.addEventListener('click', function(e) {
-            // Prevent the default anchor link behavior
-            e.preventDefault();
-
-            // Determine the section to show based on the clicked link
-            var targetId = link.getAttribute('href').slice(1); // Remove the '#' from the href value
-            var targetSection = document.getElementById(targetId);
-
-            // Toggle visibility of the targeted section
-            if (targetSection) {
-                var isSectionCurrentlyHidden = targetSection.style.display === 'none' || targetSection.style.display === '';
-                // Hide all sections
-                document.querySelectorAll('section').forEach(function(section) {
-                    section.style.display = 'none'; 
-                });
-                
-                // Set the appropriate display style based on the section's current state
-                if (isSectionCurrentlyHidden) {
-                    // If the section is a flex container, set it to 'flex' rather than 'block'
-                    if (targetSection.classList.contains('flex')) {
-                        targetSection.style.display = 'flex';
-                    } else {
-                        targetSection.style.display = 'block';
-                    }
-                } else {
-                    targetSection.style.display = 'none';
-                }
-
-                // Smoothly scroll to the targeted section
-                targetSection.scrollIntoView({ behavior: 'smooth' });
-            }
-        });
-    });
-});
-
-document.addEventListener('DOMContentLoaded', () => {
-  // Allow for the DOM to fully load, especially images or other resources.
-  setTimeout(() => {
-    const aboutMeSection = document.getElementById('aboutme');
-    if (aboutMeSection) {
-      aboutMeSection.scrollIntoView({ behavior: 'smooth' });
-    }
-  }, 1500); // The delay of 1000 milliseconds (1.5 second) before scrolling
-});
+let pendingFrame = false;
+window.addEventListener('scroll', () => {
+  if (pendingFrame) return;
+  pendingFrame = true;
+  window.requestAnimationFrame(() => {
+    updateNavigation();
+    pendingFrame = false;
+  });
+}, { passive: true });
+window.addEventListener('resize', updateNavigation);
+updateNavigation();
